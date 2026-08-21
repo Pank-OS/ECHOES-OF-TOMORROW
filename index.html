@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Echoes of Tomorrow - Mejorado</title>
+  <title>Echoes of Tomorrow - V5 Audio Start</title>
   <style>
       body {
           margin: 0;
@@ -18,32 +18,135 @@
       }
       #loadingScreen {
           position: fixed;
-          top: 0;
-          left: 0;
+          inset: 0;
           width: 100%;
           height: 100%;
-          background: #000;
+          background:
+              radial-gradient(circle at 50% 28%, rgba(0,220,255,.16), transparent 28%),
+              radial-gradient(circle at 50% 75%, rgba(180,0,255,.14), transparent 32%),
+              #04070d;
           display: flex;
           justify-content: center;
           align-items: center;
-          z-index: 1000;
+          z-index: 5000;
           color: #fff;
-          font-size: 24px;
           flex-direction: column;
+          padding: 24px;
+          box-sizing: border-box;
+          overflow: hidden;
+      }
+      #loadingScreen::before {
+          content: '';
+          position: absolute;
+          inset: -20%;
+          background: repeating-linear-gradient(90deg, transparent 0 38px, rgba(0,255,255,.035) 39px 40px);
+          transform: perspective(700px) rotateX(67deg) translateY(18%);
+          animation: loaderGrid 9s linear infinite;
+      }
+      @keyframes loaderGrid {
+          from { transform: perspective(700px) rotateX(67deg) translateY(18%) translateX(0); }
+          to { transform: perspective(700px) rotateX(67deg) translateY(18%) translateX(80px); }
+      }
+      .loader-card {
+          position: relative;
+          z-index: 2;
+          width: min(92vw, 520px);
+          padding: 30px;
+          border-radius: 26px;
+          background: rgba(8,14,25,.76);
+          border: 1px solid rgba(114,223,255,.18);
+          box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 0 60px rgba(0,208,255,.08);
+          backdrop-filter: blur(18px);
+          -webkit-backdrop-filter: blur(18px);
+          box-sizing: border-box;
+          text-align: center;
+      }
+      .loader-kicker {
+          font-size: 11px;
+          letter-spacing: .28em;
+          opacity: .55;
+          margin-bottom: 10px;
+      }
+      .loader-title {
+          font-size: clamp(28px, 7vw, 52px);
+          margin: 0;
+          font-weight: 800;
+          letter-spacing: .04em;
+          text-shadow: 0 0 28px rgba(80,220,255,.24);
+      }
+      .loader-status {
+          min-height: 22px;
+          margin-top: 10px;
+          font-size: 14px;
+          opacity: .78;
+      }
+      .loader-progress-wrap {
+          margin-top: 24px;
+          height: 11px;
+          border-radius: 999px;
+          background: rgba(255,255,255,.06);
+          border: 1px solid rgba(255,255,255,.08);
+          overflow: hidden;
       }
       .progress-bar {
-          width: 300px;
-          height: 20px;
-          background: #333;
-          border-radius: 10px;
-          margin-top: 20px;
+          position: relative;
+          width: 100%;
+          height: 100%;
+          background: transparent;
+          border-radius: inherit;
           overflow: hidden;
       }
       .progress {
+          position: relative;
           height: 100%;
-          background: linear-gradient(90deg, #00FFFF, #FF00FF);
+          background: linear-gradient(90deg, #4de2ff, #7b8cff, #ed56ff);
           width: 0%;
-          transition: width 0.3s;
+          transition: width .35s ease;
+          box-shadow: 0 0 18px rgba(77,226,255,.45);
+      }
+      .progress::after {
+          content: '';
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(90deg, transparent, rgba(255,255,255,.5), transparent);
+          transform: translateX(-100%);
+          animation: loadingShine 1.4s linear infinite;
+      }
+      @keyframes loadingShine { to { transform: translateX(100%); } }
+      .loader-percent {
+          margin-top: 10px;
+          font-size: 12px;
+          letter-spacing: .12em;
+          opacity: .62;
+      }
+      #continueButton {
+          display: none;
+          margin: 22px auto 0;
+          width: min(100%, 280px);
+          min-height: 52px;
+          border: 0;
+          border-radius: 16px;
+          cursor: pointer;
+          color: #06101a;
+          font-size: 16px;
+          font-weight: 800;
+          letter-spacing: .04em;
+          background: linear-gradient(90deg, #5ae7ff, #9e8bff 55%, #f270ff);
+          box-shadow: 0 10px 34px rgba(95,216,255,.18), inset 0 1px 0 rgba(255,255,255,.55);
+          transition: transform .18s ease, box-shadow .18s ease;
+      }
+      #continueButton:hover { transform: translateY(-2px); box-shadow: 0 14px 42px rgba(95,216,255,.26), inset 0 1px 0 rgba(255,255,255,.65); }
+      #continueButton:active { transform: translateY(0); }
+      #continueButton.show { display: block; animation: continueIn .55s ease both; }
+      @keyframes continueIn { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+      .loader-hint {
+          margin-top: 12px;
+          font-size: 11px;
+          opacity: .42;
+      }
+      @media (max-width: 600px) {
+          .loader-card { padding: 24px 18px; border-radius: 22px; }
+          .loader-title { font-size: 31px; }
       }
       #achievementNotification {
           position: fixed;
@@ -149,9 +252,18 @@
 </head>
 <body>
   <div id="loadingScreen">
-      <div>Cargando Echoes of Tomorrow...</div>
-      <div class="progress-bar">
-          <div class="progress" id="progress"></div>
+      <div class="loader-card">
+          <div class="loader-kicker">ECHOES OF TOMORROW</div>
+          <h1 class="loader-title">Preparando la experiencia</h1>
+          <div id="loaderStatus" class="loader-status">Conectando ecos...</div>
+          <div class="loader-progress-wrap">
+              <div class="progress-bar">
+                  <div class="progress" id="progress"></div>
+              </div>
+          </div>
+          <div id="loaderPercent" class="loader-percent">0%</div>
+          <button id="continueButton" type="button">CONTINUAR Y ACTIVAR AUDIO</button>
+          <div class="loader-hint">El botón final es la interacción necesaria para activar el sonido en móviles y navegadores.</div>
       </div>
   </div>
   <div id="achievementNotification">
@@ -163,7 +275,9 @@
   <div id="comboCounter">Combo: <span id="comboValue">0</span>x</div>
   <div id="dailyChallenge">Desafío Diario: <span id="challengeDesc"></span></div>
   <div id="streakCounter">Racha: <span id="streakValue">0</span> días</div>
+  <div id="musicDuration" style="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:1000;color:#fff;background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.12);padding:7px 12px;border-radius:999px;font:600 12px Arial;letter-spacing:.08em;backdrop-filter:blur(8px);pointer-events:none"></div>
   <button id="musicToggle">♪</button>
+
   <canvas id="gameCanvas"></canvas>
 
   <script>
@@ -194,7 +308,8 @@
       // 24. DISEÑO: Primeros 5 niveles con progresión conservadora para futura expansión a 100.
       // 25. AUDIO: La pista del nivel se reinicia desde 0 después de cada derrota.
       // 21. NUEVO: Música MP3 del repositorio: INTRO MUSIC.mp3 para la interfaz y MUSIC NIVEL 1.mp3 exclusivamente en el Nivel 1.
-
+      // 26. AUDIO: El juego usa la interacción natural del primer toque/clic para desbloquear audio, sin pantalla de consentimiento invasiva.
+      
       const canvas = document.getElementById('gameCanvas');
       const ctx = canvas.getContext('2d');
 
@@ -458,6 +573,9 @@
       let musicEnabled = localStorage.getItem('musicEnabled') !== 'false';
       let musicUserGestureUnlocked = false;
       let restartMusicAfterDeath = false;
+      let levelDurationSeconds = null;
+      let levelElapsedSeconds = 0;
+      let levelFinishSequence = null;
       let musicAudioContext = null;
       let musicAnalyser = null;
       let musicFrequencyData = null;
@@ -467,12 +585,24 @@
       function createMusicPlayer(src) {
           const audio = new Audio();
           audio.src = src;
-          audio.loop = true;
+          audio.loop = src === MUSIC_INTRO_SRC;
           audio.preload = 'auto';
           audio.volume = MUSIC_VOLUME;
           audio.setAttribute('playsinline', '');
+          audio.setAttribute('webkit-playsinline', '');
           audio.addEventListener('error', () => {
               console.warn('No se pudo cargar la pista de música:', src);
+          });
+          audio.addEventListener('loadedmetadata', () => {
+              if (src === MUSIC_LEVEL1_SRC && Number.isFinite(audio.duration)) {
+                  levelDurationSeconds = audio.duration;
+                  updateAudioDurationHUD();
+              }
+          });
+          audio.addEventListener('ended', () => {
+              if (src === MUSIC_LEVEL1_SRC && currentState === GAME_STATE.PLAYING && !player.despawning) {
+                  beginLevelFinishSequence();
+              }
           });
           return audio;
       }
@@ -547,7 +677,13 @@
 
       function unlockBackgroundMusic() {
           musicUserGestureUnlocked = true;
-          if (musicAudioContext && musicAudioContext.state === 'suspended') musicAudioContext.resume();
+          ensureMusicPlayers();
+          // La llamada ocurre dentro del clic/toque del usuario; el navegador puede habilitar así el audio.
+          try {
+              if (musicAudioContext && musicAudioContext.state === 'suspended') {
+                  musicAudioContext.resume().catch(() => {});
+              }
+          } catch (e) {}
           updateBackgroundMusicForState();
       }
 
@@ -624,31 +760,47 @@
                   rms += v * v;
               }
               rms = Math.sqrt(rms / musicTimeData.length);
-              instantPulse = Math.min(1, rms * 2.7);
+              instantPulse = Math.min(1, rms * 2.2);
           } else {
               const audio = activeMusicKey && musicPlayers[activeMusicKey];
               const t = audio ? audio.currentTime : now;
-              const kick = Math.max(0, Math.sin(t * Math.PI * 2 * 1.75));
-              instantEnergy = 0.16 + kick * 0.24;
-              instantBass = 0.12 + Math.max(0, Math.sin(t * Math.PI * 2 * 0.875)) * 0.30;
-              instantPulse = 0.12 + kick * 0.35;
+              const kick = 0.5 + 0.5 * Math.sin(t * Math.PI * 2 * 1.75);
+              instantEnergy = 0.16 + kick * 0.16;
+              instantBass = 0.12 + Math.max(0, Math.sin(t * Math.PI * 2 * 0.875)) * 0.22;
+              instantPulse = 0.12 + kick * 0.24;
           }
 
-          // Seguimiento suave de la señal.
-          musicMetrics.energy += (instantEnergy - musicMetrics.energy) * 0.16;
-          musicMetrics.bass += (instantBass - musicMetrics.bass) * 0.18;
-          musicMetrics.pulse += (instantPulse - musicMetrics.pulse) * 0.22;
+          // La geometría de juego NO responde a golpes instantáneos del MP3.
+          // La señal visual tarda lo suficiente en cambiar para que el jugador pueda predecirla.
+          musicMetrics.energy += (instantEnergy - musicMetrics.energy) * 0.045;
+          musicMetrics.bass += (instantBass - musicMetrics.bass) * 0.055;
+          musicMetrics.pulse += (instantPulse - musicMetrics.pulse) * 0.10;
 
-          // Detección sencilla de transitorios: cuando la energía actual supera claramente su promedio,
-          // producimos un pulso fuerte para los bordes y la animación de la pista.
-          musicMetrics.energyFloor += (instantEnergy - musicMetrics.energyFloor) * 0.025;
-          const transient = Math.max(0, instantEnergy - musicMetrics.energyFloor - 0.045);
-          const beatTarget = Math.min(1, transient * 4.8 + Math.max(0, instantBass - musicMetrics.bass) * 2.2);
-          musicMetrics.beat += (beatTarget - musicMetrics.beat) * (beatTarget > musicMetrics.beat ? 0.45 : 0.16);
+          musicMetrics.energyFloor += (instantEnergy - musicMetrics.energyFloor) * 0.012;
+          const transient = Math.max(0, instantEnergy - musicMetrics.energyFloor - 0.050);
+          const beatTarget = Math.min(1, transient * 3.2 + Math.max(0, instantBass - musicMetrics.bass) * 1.4);
+          musicMetrics.beat += (beatTarget - musicMetrics.beat) * (beatTarget > musicMetrics.beat ? 0.28 : 0.10);
 
-          if (musicMetrics.beat > 0.58 && now - musicMetrics.lastBeat > 0.16) {
+          if (musicMetrics.beat > 0.66 && now - musicMetrics.lastBeat > 0.34) {
               musicMetrics.lastBeat = now;
           }
+      }
+
+      function updateAudioDurationHUD() {
+          const el = document.getElementById('musicDuration');
+          if (!el) return;
+          if (currentLevelIndex === 0 && Number.isFinite(levelDurationSeconds)) {
+              el.textContent = `${formatTime(levelElapsedSeconds)} / ${formatTime(levelDurationSeconds)}`;
+          } else {
+              el.textContent = '';
+          }
+      }
+
+      function formatTime(seconds) {
+          const total = Math.max(0, Math.floor(seconds || 0));
+          const m = Math.floor(total / 60);
+          const sec = String(total % 60).padStart(2, '0');
+          return `${m}:${sec}`;
       }
 
 
@@ -1164,44 +1316,36 @@
       function getWaveCenterY(x, offset, amplitude, frequency, secondaryAmplitude, secondaryFrequency) {
           const audio = activeMusicKey && musicPlayers[activeMusicKey];
           const trackTime = audio ? audio.currentTime : (performance.now() * 0.001);
-          const energy = musicMetrics.energy;
-          const bass = musicMetrics.bass;
-          const pulse = musicMetrics.pulse;
-          const beat = musicMetrics.beat || 0;
-          const beatPhase = trackTime * Math.PI * 2 * 1.75;
-          const phrasePhase = trackTime * Math.PI * 2 * 0.23;
           const xNorm = x / Math.max(1, gameWidth);
 
-          // Onda principal: forma suave de "seno musical".
-          const primary = Math.sin((x + offset) * frequency + trackTime * 2.35 + Math.sin(phrasePhase) * 1.1) * amplitude;
+          // Movimiento de baja frecuencia: acompaña la canción sin reaccionar a cada golpe.
+          const phrase = Math.sin(trackTime * Math.PI * 2 * 0.17);
+          const phrase2 = Math.sin(trackTime * Math.PI * 2 * 0.31 + 1.25);
+          const primaryPhase = (x + offset) * frequency * 0.82 + trackTime * 1.10;
+          const primary = Math.sin(primaryPhase + phrase * 0.45) * amplitude;
+          const harmonic = Math.sin(primaryPhase * 1.92 - trackTime * 0.42) * amplitude * 0.10;
+          const broad = Math.sin(xNorm * Math.PI * 2.2 + trackTime * 0.44) * amplitude * (0.06 + musicMetrics.energy * 0.07);
 
-          // Armónicos: aparecen con la energía del MP3 para que el trazo cambie con la canción.
-          const harmonic1 = Math.sin((x + offset) * frequency * 2.02 - trackTime * 1.55 + Math.cos(phrasePhase * 1.7))
-              * amplitude * (0.075 + energy * 0.21);
-          const harmonic2 = Math.sin((x + offset) * frequency * 3.92 + trackTime * 0.90 + beatPhase * 0.18)
-              * amplitude * (0.025 + bass * 0.075);
+          // La energía afecta el tamaño con suavidad, no desplaza bruscamente la ruta.
+          const gentlePulse = (musicMetrics.energy - 0.18) * amplitude * 0.12;
+          const centerDrift = phrase * 12 + phrase2 * 7 + gentlePulse;
 
-          // Movimiento lateral / síncopa.
-          const side = secondaryAmplitude > 0
-              ? Math.sin((x + offset) * secondaryFrequency * 1.28 + trackTime * 2.8 + xNorm * 2.4)
-                  * secondaryAmplitude * (0.40 + energy * 0.48)
-              : 0;
-          const counter = secondaryAmplitude > 0
-              ? Math.cos((x + offset) * secondaryFrequency * 0.63 - trackTime * 2.1)
-                  * secondaryAmplitude * (0.20 + energy * 0.28)
-              : 0;
-
-          // Golpe rítmico: una ondulación corta que se siente en cada pulso del tema.
-          const beatAccent = Math.sin((xNorm * Math.PI * 5.5) + beatPhase) * amplitude * (0.018 + beat * 0.075);
-          const pulseLift = Math.sin(beatPhase) * (2 + pulse * 8);
-
-          const raw = (gameHeight / 2) + primary + harmonic1 + harmonic2 + side + counter + beatAccent + pulseLift;
-
-          // Mantener SIEMPRE un corredor visible dentro de la pantalla.
+          const raw = (gameHeight / 2) + primary + harmonic + broad + centerDrift;
           const half = getWavePathWidth() * 0.5;
-          const margin = Math.max(28, gameHeight * 0.045);
+          const margin = Math.max(30, gameHeight * 0.055);
           return Math.max(half + margin, Math.min(gameHeight - half - margin, raw));
       }
+
+      function getWaveformSample(x, trackTime) {
+          const n = x / Math.max(1, gameWidth);
+          const slow = Math.sin(n * Math.PI * 18 + trackTime * 5.2);
+          const medium = Math.sin(n * Math.PI * 36 - trackTime * 3.1 + 0.8);
+          const fine = Math.sin(n * Math.PI * 72 + trackTime * 1.7 + 2.1);
+          const envelope = 0.32 + 0.68 * Math.pow(Math.abs(Math.sin(n * Math.PI * 2.4 + trackTime * 0.52)), 1.25);
+          const rhythm = 0.55 + musicMetrics.energy * 0.75 + musicMetrics.bass * 0.35;
+          return (slow * 0.46 + medium * 0.33 + fine * 0.21) * envelope * rhythm;
+      }
+
 
       function getWaveBoundsAtX(x) {
           const center = getWaveCenterY(
@@ -1245,6 +1389,15 @@
           musicalWave.pathWidth = currentLevel.pathWidth || 200;
           levelTargetLength = gameWidth * currentLevel.levelLengthMultiplier;
           levelProgress = 0;
+          levelElapsedSeconds = 0;
+          if (currentLevelIndex === 0) {
+              const track = musicPlayers.level1;
+              levelDurationSeconds = track && Number.isFinite(track.duration) ? track.duration : null;
+              updateAudioDurationHUD();
+          } else {
+              levelDurationSeconds = null;
+              updateAudioDurationHUD();
+          }
           console.log(`Nivel ${currentLevelIndex + 1}: Vel:${musicalWave.currentSpeed}, Amp:${musicalWave.currentAmplitude}, Freq:${musicalWave.currentFrequency}, SecAmp:${musicalWave.secondaryAmplitude}`);
       }
 
@@ -1291,6 +1444,7 @@
           currentLevelIndex = Math.max(0, Math.min(toLevel, levels.length - 1));
           applyLevelSettings();
           currentState = GAME_STATE.READY;
+          levelFinishSequence = null;
           updateBackgroundMusicForState();
           if (restartMusicAfterDeath) {
               const track = currentLevelIndex === 0 ? 'level1' : null;
@@ -1572,6 +1726,7 @@
           ctx.font = `${Math.min(gameWidth * 0.03, 30)}px Arial`;
           ctx.fillText(`Puntuación: ${Math.floor(score)}`, gameWidth / 2, gameHeight * 0.4);
           ctx.fillText(`Notas Ganadas: ${notesThisRun}`, gameWidth / 2, gameHeight * 0.48);
+          if (currentLevelIndex === 0 && Number.isFinite(levelDurationSeconds)) { ctx.fillText(`Duración: ${formatTime(levelDurationSeconds)}`, gameWidth / 2, gameHeight * 0.53); }
           if (maxCombo > 1) { ctx.fillText(`Combo Máximo: ${maxCombo}x`, gameWidth / 2, gameHeight * 0.56); }
           const buttonWidth = Math.min(220, gameWidth * 0.4); const buttonHeight = Math.min(50, gameHeight * 0.08);
           const nextLevelButtonY = gameHeight * 0.6; const menuButtonY = nextLevelButtonY + buttonHeight + 20;
@@ -1634,23 +1789,108 @@
       }
 
       // ===== NUEVAS FUNCIONALIDADES Y MEJORAS =====
-      function simulateLoading() {
+      async function simulateLoading() {
           const progressBar = document.getElementById('progress');
+          const percentEl = document.getElementById('loaderPercent');
+          const statusEl = document.getElementById('loaderStatus');
+          const continueButton = document.getElementById('continueButton');
           const loadingScreen = document.getElementById('loadingScreen');
-          let progress = 0;
-          const interval = setInterval(() => {
-              progress += Math.random() * 5;
-              progressBar.style.width = `${Math.min(progress, 100)}%`;
-              if (progress >= 100) {
-                  clearInterval(interval);
-                  setTimeout(() => {
-                      loadingScreen.style.display = 'none';
-                      resizeGame();
-                      startMenuMusic();
-                      requestAnimationFrame(gameLoop);
-                  }, 500);
+          const steps = [
+              [8, 'Cargando música...'],
+              [22, 'Preparando archivos de sonido...'],
+              [38, 'Regenerando ecos...'],
+              [54, 'Restableciendo ondas musicales...'],
+              [70, 'Sincronizando ritmo y jugabilidad...'],
+              [86, 'Afinando la experiencia...'],
+              [100, 'Todo listo. Entrá cuando quieras.']
+          ];
+
+          try {
+              ensureMusicPlayers();
+          } catch (e) {
+              console.warn('No se pudieron preparar los reproductores de música:', e);
+          }
+
+          const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+          const waitForAudio = (audio, timeout = 12000) => new Promise(resolve => {
+              if (!audio) return resolve(false);
+              if (audio.readyState >= 3) return resolve(true);
+              let done = false;
+              const finish = (ok) => {
+                  if (done) return;
+                  done = true;
+                  clearTimeout(timer);
+                  audio.removeEventListener('canplaythrough', onReady);
+                  audio.removeEventListener('loadeddata', onReady);
+                  audio.removeEventListener('error', onError);
+                  resolve(ok);
+              };
+              const onReady = () => finish(true);
+              const onError = () => finish(false);
+              const timer = setTimeout(() => finish(false), timeout);
+              audio.addEventListener('canplaythrough', onReady, { once: true });
+              audio.addEventListener('loadeddata', onReady, { once: true });
+              audio.addEventListener('error', onError, { once: true });
+              try { audio.load(); } catch (e) {}
+          });
+
+          let introReady = false;
+          let level1Ready = false;
+          let targetProgress = 0;
+          let displayedProgress = 0;
+
+          for (const [pct, text] of steps) {
+              statusEl.textContent = text;
+              targetProgress = pct;
+              const segmentTime = pct === 100 ? 350 : 280;
+              const start = performance.now();
+              const startValue = displayedProgress;
+              await new Promise(resolve => {
+                  const tick = (now) => {
+                      const t = Math.min(1, (now - start) / segmentTime);
+                      displayedProgress = startValue + (targetProgress - startValue) * t;
+                      progressBar.style.width = `${displayedProgress}%`;
+                      percentEl.textContent = `${Math.round(displayedProgress)}%`;
+                      if (t < 1) requestAnimationFrame(tick); else resolve();
+                  };
+                  requestAnimationFrame(tick);
+              });
+
+              if (pct === 38) {
+                  introReady = await waitForAudio(musicPlayers.intro);
               }
-          }, 100);
+              if (pct === 70) {
+                  level1Ready = await waitForAudio(musicPlayers.level1);
+              }
+              await wait(80);
+          }
+
+          if (!introReady || !level1Ready) {
+              statusEl.textContent = 'La música tardó un poco. Podrás continuar igualmente.';
+          }
+          continueButton.classList.add('show');
+          continueButton.disabled = false;
+
+          let continued = false;
+          const continueOnce = async () => {
+              if (continued) return;
+              continued = true;
+              continueButton.disabled = true;
+              statusEl.textContent = 'Activando audio y preparando la interfaz...';
+              unlockBackgroundMusic();
+              resizeGame();
+              loadingScreen.style.opacity = '0';
+              loadingScreen.style.transition = 'opacity .5s ease';
+              await wait(520);
+              loadingScreen.style.display = 'none';
+              requestAnimationFrame(gameLoop);
+              updateBackgroundMusicForState();
+          };
+          continueButton.addEventListener('click', continueOnce, { once: true });
+          continueButton.addEventListener('touchend', (e) => {
+              e.preventDefault();
+              if (!continueButton.disabled) continueOnce();
+          }, { once: true, passive: false });
       }
 
       const audioContext = new (window.AudioContext || window.webkitAudioContext)();
@@ -1806,8 +2046,42 @@
           ctx.setLineDash([]);
           ctx.restore();
 
+          // ===== ONDA DE AUDIO DENTRO DE LA PISTA =====
+          // Esta es la firma visual principal: una waveform tipo ecualizador, inspirada en la referencia.
+          const audioTrackTime = (activeMusicKey && musicPlayers[activeMusicKey]) ? musicPlayers[activeMusicKey].currentTime : t;
+          ctx.save();
+          ctx.beginPath();
+          const waveformPointsTop = [];
+          const waveformPointsBottom = [];
+          for (let i = 0; i <= 220; i++) {
+              const x = (i / 220) * gameWidth;
+              const bounds = getWaveBoundsAtX(x);
+              const amp = half * 0.72 * Math.abs(getWaveformSample(x, audioTrackTime));
+              const yTop = bounds.center - amp;
+              const yBottom = bounds.center + amp;
+              waveformPointsTop.push({x, y:yTop});
+              waveformPointsBottom.push({x, y:yBottom});
+          }
+          ctx.moveTo(waveformPointsTop[0].x, waveformPointsTop[0].y);
+          for (const p of waveformPointsTop.slice(1)) ctx.lineTo(p.x, p.y);
+          for (let i = waveformPointsBottom.length - 1; i >= 0; i--) ctx.lineTo(waveformPointsBottom[i].x, waveformPointsBottom[i].y);
+          ctx.closePath();
+          const wf = ctx.createLinearGradient(0, 0, gameWidth, 0);
+          wf.addColorStop(0, hexToRgba(primaryColor, 0.45));
+          wf.addColorStop(0.5, hexToRgba(secondaryColor, 0.78));
+          wf.addColorStop(1, hexToRgba(primaryColor, 0.45));
+          ctx.fillStyle = wf;
+          ctx.shadowColor = secondaryColor;
+          ctx.shadowBlur = 14 + beat * 10;
+          ctx.fill();
+          ctx.globalAlpha = 0.76;
+          ctx.lineWidth = 2 + beat * 0.9;
+          ctx.strokeStyle = '#F6FBFF';
+          ctx.stroke();
+          ctx.restore();
+
           // ===== ONDAS INTERNAS =====
-          // Estas líneas dan la estética de waveform y se mueven con el tiempo de la canción.
+          // Estas líneas dan profundidad sin convertir la geometría de juego en un movimiento impredecible.
           const innerLayers = [
               { scale: 0.26, alpha: 0.52, width: 2.0, phase: 0.0 },
               { scale: 0.48, alpha: 0.28, width: 1.4, phase: 1.8 },
@@ -1819,9 +2093,9 @@
               for (let i = 0; i < points.length; i++) {
                   const p = points[i];
                   const n = p.x / Math.max(1, gameWidth);
-                  const wave = Math.sin(n * Math.PI * 18 + t * (2.3 + layerIndex * 0.32) + layer.phase)
-                      * half * layer.scale * (0.28 + energy * 0.34);
-                  const beatWave = Math.sin(n * Math.PI * 6 - t * 2.4) * half * layer.scale * beat * 0.16;
+                  const wave = Math.sin(n * Math.PI * 18 + t * (1.45 + layerIndex * 0.18) + layer.phase)
+                      * half * layer.scale * (0.18 + energy * 0.20);
+                  const beatWave = Math.sin(n * Math.PI * 6 - t * 1.4) * half * layer.scale * beat * 0.08;
                   const y = p.center + wave + beatWave;
                   if (i === 0) ctx.moveTo(p.x, y); else ctx.lineTo(p.x, y);
               }
@@ -1873,6 +2147,113 @@
               ctx.fillText('MANTENTE DENTRO DE LA ONDA', gameWidth / 2, gameHeight * 0.92);
               ctx.restore();
           }
+      }
+
+      function beginLevelFinishSequence() {
+          if (levelFinishSequence || player.despawning) return;
+          levelFinishSequence = {
+              elapsed: 0,
+              duration: 2.15,
+              startX: player.x,
+              startY: player.y,
+              centerX: gameWidth * 0.74,
+              centerY: getWaveCenterY(gameWidth * 0.74, musicalWave.offset, musicalWave.currentAmplitude, musicalWave.currentFrequency, musicalWave.secondaryAmplitude, musicalWave.secondaryFrequency),
+              angle: 0
+          };
+          player.despawning = true;
+          player.despawnType = 'spiral';
+          player.speedY = 0;
+          collectibles.length = 0;
+          waveStartTime = Infinity;
+          if (musicPlayers.level1) {
+              musicPlayers.level1.pause();
+          }
+          createParticles(player.x, player.y, player.color, PARTICLE_COUNT_TELEPORT, PARTICLE_SPEED_VARIANCE_TELEPORT, 'teleport');
+      }
+
+      function updateLevelFinishSequence(deltaTime) {
+          if (!levelFinishSequence) return;
+          levelFinishSequence.elapsed += deltaTime;
+          const p = Math.min(1, levelFinishSequence.elapsed / levelFinishSequence.duration);
+          const ease = 1 - Math.pow(1 - p, 3);
+          const startX = levelFinishSequence.startX;
+          const startY = levelFinishSequence.startY;
+          const cx = levelFinishSequence.centerX;
+          const cy = levelFinishSequence.centerY;
+          const angle = ease * Math.PI * 7.0;
+          const radius = (1 - ease) * Math.min(95, gameWidth * 0.08);
+          levelFinishSequence.angle = angle;
+          player.x = startX + (cx - startX) * ease + Math.cos(angle) * radius;
+          player.y = startY + (cy - startY) * ease + Math.sin(angle) * radius;
+          player.despawnScale = Math.max(0.08, 1 - ease * 0.82);
+          player.despawnAlpha = Math.max(0.08, 1 - ease * 0.74);
+          player.scaleX = 1 + ease * 0.35;
+          player.scaleY = 1 - ease * 0.18;
+          if (p >= 1) finishCurrentLevel();
+      }
+
+      function drawLevelFinishSpiral() {
+          if (!levelFinishSequence) return;
+          const { centerX, centerY, elapsed, duration, angle } = levelFinishSequence;
+          const p = Math.min(1, elapsed / duration);
+          const primaryColor = musicalWaveColors[musicalWave.colorIndex % musicalWaveColors.length];
+          const secondaryColor = musicalWaveColors[(musicalWave.colorIndex + 1) % musicalWaveColors.length];
+          ctx.save();
+          ctx.translate(centerX, centerY);
+          ctx.rotate(angle * 0.32);
+          ctx.globalCompositeOperation = 'lighter';
+          for (let layer = 0; layer < 4; layer++) {
+              ctx.beginPath();
+              const turns = 2.4 + layer * 0.22;
+              const maxR = 38 + layer * 15 + p * 28;
+              for (let i = 0; i <= 220; i++) {
+                  const t = i / 220;
+                  const a = t * Math.PI * 2 * turns + layer * 0.6;
+                  const r = t * maxR;
+                  const x = Math.cos(a) * r;
+                  const y = Math.sin(a) * r * 0.72;
+                  if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+              }
+              ctx.strokeStyle = layer % 2 ? hexToRgba(secondaryColor, 0.70) : hexToRgba(primaryColor, 0.82);
+              ctx.lineWidth = 2 + layer * 0.7 + musicMetrics.beat * 1.2;
+              ctx.shadowColor = ctx.strokeStyle;
+              ctx.shadowBlur = 12 + musicMetrics.energy * 20;
+              ctx.stroke();
+          }
+          ctx.beginPath();
+          ctx.arc(0, 0, 7 + p * 18, 0, Math.PI * 2);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.shadowColor = primaryColor;
+          ctx.shadowBlur = 24;
+          ctx.fill();
+          ctx.restore();
+      }
+
+      function finishCurrentLevel() {
+          if (!levelFinishSequence) return;
+          totalCoins += notesThisRun;
+          localStorage.setItem('totalCoins', totalCoins.toString());
+          if (currentLevelIndex + 1 >= unlockedLevels) { unlockedLevels = Math.min(levels.length, currentLevelIndex + 2); localStorage.setItem('unlockedLevels', unlockedLevels.toString()); }
+          if (!diedThisRun && dailyChallenge.type === 'no_death') {
+              dailyChallenge.progress = 1;
+              updateDailyChallenge();
+          }
+          currentState = GAME_STATE.LEVEL_COMPLETE;
+          levelFinishSequence = null;
+          player.despawning = false;
+          player.despawnType = null;
+          player.despawnScale = 1;
+          player.despawnAlpha = 1;
+          player.scaleX = 1;
+          player.scaleY = 1;
+          particles.length = 0;
+          playLevelCompleteSound();
+          if (!diedThisRun && !achievements[4].achieved) {
+              achievements[4].achieved = true;
+              localStorage.setItem('achievement_perfectionist', 'true');
+              showAchievementNotification(achievements[4].name, achievements[4].description);
+          }
+          updateBackgroundMusicForState();
       }
 
       // NUEVA FUNCIÓN: Maneja la muerte del jugador para reinicio inmediato
@@ -2340,14 +2721,22 @@
               if (Date.now() >= waveStartTime && !player.despawning) {
                   const currentLevel = levels[currentLevelIndex];
                   const difficultyFactor = levelProgress * currentLevel.difficultyIncreaseRate;
-                  musicalWave.currentSpeed = currentLevel.baseSpeed + difficultyFactor * 0.16;
-                  musicalWave.currentAmplitude = currentLevel.baseAmplitude + difficultyFactor * 7;
-                  musicalWave.currentFrequency = currentLevel.baseFrequency + difficultyFactor * 0.00012;
-                  musicalWave.secondaryAmplitude = currentLevel.baseAmplitude * currentLevel.secondaryWaveFactor * 0.7 + difficultyFactor * 4;
-                  musicalWave.secondaryFrequency = currentLevel.baseFrequency * 10 + difficultyFactor * 0.0012;
-                  musicalWave.pathWidth = Math.max(140, (currentLevel.pathWidth || 200) - difficultyFactor * 0.08);
-                  musicalWave.offset -= musicalWave.currentSpeed * sixtyFpsFactor;
-                  levelProgress += musicalWave.currentSpeed * sixtyFpsFactor;
+                  musicalWave.currentSpeed = currentLevel.baseSpeed + difficultyFactor * 0.10;
+                  musicalWave.currentAmplitude = currentLevel.baseAmplitude + difficultyFactor * 4;
+                  musicalWave.currentFrequency = currentLevel.baseFrequency + difficultyFactor * 0.00006;
+                  musicalWave.secondaryAmplitude = currentLevel.baseAmplitude * currentLevel.secondaryWaveFactor * 0.45 + difficultyFactor * 2;
+                  musicalWave.secondaryFrequency = currentLevel.baseFrequency * 8 + difficultyFactor * 0.0007;
+                  musicalWave.pathWidth = Math.max(150, (currentLevel.pathWidth || 200) - difficultyFactor * 0.04);
+                  musicalWave.offset -= musicalWave.currentSpeed * 0.72 * sixtyFpsFactor;
+                  levelProgress += musicalWave.currentSpeed * 0.72 * sixtyFpsFactor;
+
+                  if (currentLevelIndex === 0 && musicPlayers.level1 && Number.isFinite(musicPlayers.level1.duration)) {
+                      levelDurationSeconds = musicPlayers.level1.duration;
+                      levelElapsedSeconds = musicPlayers.level1.currentTime;
+                      updateAudioDurationHUD();
+                  } else {
+                      levelElapsedSeconds += deltaTime;
+                  }
 
                   if (Date.now() - lastColorChangeTime > musicalWave.colorChangeInterval) { musicalWave.colorIndex = (musicalWave.colorIndex + 1) % musicalWaveColors.length; lastColorChangeTime = Date.now(); }
                   if (Date.now() - lastCollectibleSpawnTime > (currentLevel.noteInterval || COLLECTIBLE_SPAWN_INTERVAL)) { spawnCollectible(); lastCollectibleSpawnTime = Date.now(); }
@@ -2360,41 +2749,27 @@
                       if (coll.x + coll.radius < 0) { collectibles.splice(i, 1); combo = 0; document.getElementById('comboCounter').style.display = 'none'; }
                   }
 
-                  if (levelProgress >= levelTargetLength && !player.despawning) {
-                      player.despawning = true; player.despawnType = 'teleport'; player.speedY = 0;
-                      collectibles.length = 0; waveStartTime = Infinity;
-                      createParticles(player.x, player.y, player.color, PARTICLE_COUNT_TELEPORT, PARTICLE_SPEED_VARIANCE_TELEPORT, 'teleport');
+                  if (currentLevelIndex === 0 && musicPlayers.level1 && !musicPlayers.level1.paused && Number.isFinite(musicPlayers.level1.duration)) {
+                      if (musicPlayers.level1.currentTime >= musicPlayers.level1.duration - 0.03 && !levelFinishSequence) beginLevelFinishSequence();
+                  } else if (currentLevelIndex > 0 && levelElapsedSeconds >= 90 + currentLevelIndex * 8 && !levelFinishSequence) {
+                      beginLevelFinishSequence();
                   }
-                  if (!player.despawning) { checkCollision(); }
+                  if (!player.despawning && !levelFinishSequence) { checkCollision(); }
                   updateDailyChallenge(); checkMissions();
               }
 
-              if (player.despawning && player.despawnType === 'teleport') {
-                  if (player.despawnScale > 0.05) {
-                      player.despawnScale -= 0.03; player.despawnAlpha -= 0.03;
-                      player.scaleX = 1 + (1 - player.despawnScale) * 0.5; player.scaleY = 1 - (1 - player.despawnScale) * 0.5;
-                  } else {
-                      totalCoins += notesThisRun;
-                      localStorage.setItem('totalCoins', totalCoins.toString());
-                      if (currentLevelIndex + 1 >= unlockedLevels) { unlockedLevels = currentLevelIndex + 2; localStorage.setItem('unlockedLevels', unlockedLevels.toString()); }
-
-                      if (!diedThisRun && dailyChallenge.type === "no_death") {
-                          dailyChallenge.progress = 1;
-                          updateDailyChallenge();
-                      }
-
-                      currentState = GAME_STATE.LEVEL_COMPLETE; updateBackgroundMusicForState(); player.despawning = false; player.despawnScale = 1; player.despawnAlpha = 1; player.scaleX = 1; player.scaleY = 1;
-                      particles.length = 0; playLevelCompleteSound();
-                      if (!diedThisRun && !achievements[4].achieved) { achievements[4].achieved = true; localStorage.setItem('achievement_perfectionist', 'true'); showAchievementNotification(achievements[4].name, achievements[4].description); }
-                  }
+              if (levelFinishSequence) {
+                  updateLevelFinishSequence(deltaTime);
               }
 
               drawEnhancedWave();
+              drawLevelFinishSpiral();
               for (let coll of collectibles) {
                   const pulseSize = coll.radius * (1 + coll.pulse * 0.2);
                   drawMusicalNote(coll.x, coll.y, pulseSize, coll.color);
               }
 
+              drawLevelFinishSpiral();
               const currentEco = ecos[selectedEcoId];
               const drawPlayerFn = ecoDrawFunctions[currentEco.drawFn];
               if (drawPlayerFn) {
@@ -2449,6 +2824,10 @@
       }
 
       // ===== INICIALIZACIÓN =====
+
+      // El botón CONTINUAR es la interacción explícita que desbloquea el audio
+      // en móviles y navegadores con políticas de autoplay. No se solicita ninguna
+      // autorización de privacidad para reproducir la música.
       simulateLoading();
       window.addEventListener('load', () => {
           resizeGame();
@@ -2457,10 +2836,9 @@
           createAsteroids();
           generateDailyChallenge();
           ensureMusicPlayers();
-          updateBackgroundMusicForState();
       });
       window.addEventListener('resize', resizeGame);
-      document.getElementById('musicToggle').addEventListener('click', toggleMusic);
+      document.getElementById('musicToggle').addEventListener('click', () => { unlockBackgroundMusic(); toggleMusic(); });
       document.getElementById('musicToggle').textContent = musicEnabled ? '♪' : '🔇';
 
       // ===== EVENT LISTENERS =====
@@ -2474,7 +2852,6 @@
               return;
           }
           lastClickTime = currentTime;
-          unlockBackgroundMusic();
 
           const rect = canvas.getBoundingClientRect();
           const clientX = event.touches ? event.touches[0].clientX : event.clientX;
