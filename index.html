@@ -173,18 +173,6 @@
           margin: 0;
           font-size: 14px;
       }
-      #deathTimer {
-          position: fixed;
-          bottom: 20px;
-          left: 50%;
-          transform: translateX(-50%);
-          color: white;
-          font-size: 24px;
-          background: rgba(0, 0, 0, 0.7);
-          padding: 10px 20px;
-          border-radius: 10px;
-          z-index: 1000;
-      }
       #countdown {
           position: fixed;
           top: 50%;
@@ -270,12 +258,10 @@
       <h3 id="achievementTitle"></h3>
       <p id="achievementDesc"></p>
   </div>
-  <div id="deathTimer"></div>
   <div id="countdown"></div>
   <div id="comboCounter">Combo: <span id="comboValue">0</span>x</div>
   <div id="dailyChallenge">Desafío Diario: <span id="challengeDesc"></span></div>
   <div id="streakCounter">Racha: <span id="streakValue">0</span> días</div>
-  <div id="musicDuration" style="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:1000;color:#fff;background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.12);padding:7px 12px;border-radius:999px;font:600 12px Arial;letter-spacing:.08em;backdrop-filter:blur(8px);pointer-events:none"></div>
   <button id="musicToggle">♪</button>
 
   <canvas id="gameCanvas"></canvas>
@@ -285,7 +271,7 @@
       // 1. Jugador visible en niveles - CORREGIDO
       // 2. Tienda de ecos funcional - CORREGIDO
       // 3. Nuevas funcionalidades añadidas - IMPLEMENTADO
-      // 4. CORRECCIÓN: Reinicio de nivel al morir ahora es inmediato tras un destello.
+      // 4. CORRECCIÓN: La muerte ya no reinicia automáticamente; el jugador elige cuándo reintentar.
       // 5. CORRECCIÓN: Botón "Volver al Menú" desde Pausa ahora es funcional.
       // 6. CORRECCIÓN: Pantalla de logros ahora tiene desplazamiento táctil/rueda.
       // 7. IMPLEMENTACIÓN: La recolección de notas ahora requiere un toque directo del jugador.
@@ -306,9 +292,12 @@
       // 22. POLISH: Ecos con marcos de rareza y presentación escalonada.
       // 23. POLISH: Onda musical tipo waveform, con corredor seguro visible y respuesta al MP3.
       // 24. DISEÑO: Primeros 5 niveles con progresión conservadora para futura expansión a 100.
-      // 25. AUDIO: La pista del nivel se reinicia desde 0 después de cada derrota.
+      // 25. AUDIO: La pista del nivel se reinicia desde 0 solamente al pulsar "Volver a intentar".
       // 21. NUEVO: Música MP3 del repositorio: INTRO MUSIC.mp3 para la interfaz y MUSIC NIVEL 1.mp3 exclusivamente en el Nivel 1.
       // 26. AUDIO: El juego usa la interacción natural del primer toque/clic para desbloquear audio, sin pantalla de consentimiento invasiva.
+      // 27. CORRECCIÓN: Muerte sin reinicio automático; el MP3 solo vuelve a 0 al reintentar.
+      // 28. NUEVO: Destellos, anillos y ondas ambientales sincronizados con los picos del MP3.
+      // 29. CORRECCIÓN: Durante un combo, el Eco se estabiliza dentro del corredor seguro aunque la onda siga moviéndose.
       
       const canvas = document.getElementById('gameCanvas');
       const ctx = canvas.getContext('2d');
@@ -327,7 +316,8 @@
           PAUSED: 'PAUSED',
           LEVEL_COMPLETE: 'LEVEL_COMPLETE',
           CODE_INPUT: 'CODE_INPUT',
-          COUNTDOWN: 'COUNTDOWN'
+          COUNTDOWN: 'COUNTDOWN',
+          DEATH: 'DEATH'
       };
       let currentState = GAME_STATE.INTRO_SCREEN;
 
@@ -355,7 +345,8 @@
           // NUEVAS PROPIEDADES: Para la mecánica de recolección
           isFrozen: false,
           frozenTimer: 0,
-          flashRed: false
+          flashRed: false,
+          frozenSafeMargin: 8
       };
 
       // --- Parámetros de la Onda Musical Orgánica ---
@@ -512,6 +503,9 @@
 
       // --- Texto Flotante de Combo ---
       const floatingTexts = [];
+      const musicBursts = [];
+      let musicVisualFlash = 0;
+      let previousBeatLevel = 0;
 
       // --- Contadores de Partida para Desafíos ---
       let notesThisRun = 0;
@@ -572,7 +566,6 @@
       let activeMusicKey = null;
       let musicEnabled = localStorage.getItem('musicEnabled') !== 'false';
       let musicUserGestureUnlocked = false;
-      let restartMusicAfterDeath = false;
       let levelDurationSeconds = null;
       let levelElapsedSeconds = 0;
       let levelFinishSequence = null;
@@ -592,12 +585,6 @@
           audio.setAttribute('webkit-playsinline', '');
           audio.addEventListener('error', () => {
               console.warn('No se pudo cargar la pista de música:', src);
-          });
-          audio.addEventListener('loadedmetadata', () => {
-              if (src === MUSIC_LEVEL1_SRC && Number.isFinite(audio.duration)) {
-                  levelDurationSeconds = audio.duration;
-                  updateAudioDurationHUD();
-              }
           });
           audio.addEventListener('ended', () => {
               if (src === MUSIC_LEVEL1_SRC && currentState === GAME_STATE.PLAYING && !player.despawning) {
@@ -641,7 +628,7 @@
           activeMusicKey = null;
       }
 
-      async function playBackgroundMusic(key) {
+      async function playBackgroundMusic(key, { restart = false } = {}) {
           ensureMusicPlayers();
 
           if (!musicEnabled || !musicUserGestureUnlocked) {
@@ -652,25 +639,26 @@
           const target = musicPlayers[key];
           if (!target) return;
 
-          Object.entries(musicPlayers).forEach(([name, audio]) => {
-              if (audio && name !== key) {
-                  audio.pause();
-                  try { audio.currentTime = 0; } catch (e) {}
+          if (activeMusicKey !== key) {
+              Object.entries(musicPlayers).forEach(([name, audio]) => {
+                  if (audio && name !== key) {
+                      audio.pause();
+                  }
+              });
+              if (restart) {
+                  try { target.currentTime = 0; } catch (e) {}
               }
-          });
+              activeMusicKey = key;
+          } else if (restart) {
+              try { target.currentTime = 0; } catch (e) {}
+          }
 
           target.volume = MUSIC_VOLUME;
-          if (activeMusicKey !== key) {
-              try { target.currentTime = 0; } catch (e) {}
-              activeMusicKey = key;
-          } else if (!target.paused) {
-              return;
-          }
+          if (!target.paused) return;
 
           try {
               await target.play();
           } catch (e) {
-              // Los navegadores pueden bloquear autoplay hasta una interacción del usuario.
               activeMusicKey = null;
           }
       }
@@ -729,12 +717,8 @@
           updateBackgroundMusicForState();
       }
       function restartActiveMusic() {
-          if (!activeMusicKey || !musicPlayers[activeMusicKey]) return;
-          const audio = musicPlayers[activeMusicKey];
-          try { audio.currentTime = 0; } catch (e) {}
           const restartKey = currentLevelIndex === 0 ? 'level1' : 'intro';
-          activeMusicKey = null;
-          playBackgroundMusic(restartKey);
+          playBackgroundMusic(restartKey, { restart: true });
       }
 
       function updateMusicMetrics() {
@@ -781,28 +765,27 @@
           const beatTarget = Math.min(1, transient * 3.2 + Math.max(0, instantBass - musicMetrics.bass) * 1.4);
           musicMetrics.beat += (beatTarget - musicMetrics.beat) * (beatTarget > musicMetrics.beat ? 0.28 : 0.10);
 
-          if (musicMetrics.beat > 0.66 && now - musicMetrics.lastBeat > 0.34) {
+          const beatRise = musicMetrics.beat - previousBeatLevel;
+          if (musicMetrics.beat > 0.66 && beatRise > 0.035 && now - musicMetrics.lastBeat > 0.28) {
               musicMetrics.lastBeat = now;
+              musicVisualFlash = Math.max(musicVisualFlash, Math.min(0.34, 0.12 + musicMetrics.beat * 0.22));
+              const primaryColor = musicalWaveColors[musicalWave.colorIndex % musicalWaveColors.length];
+              const secondaryColor = musicalWaveColors[(musicalWave.colorIndex + 1) % musicalWaveColors.length];
+              musicBursts.push({
+                  x: gameWidth * (0.5 + (Math.sin(now * 1.7) * 0.22)),
+                  y: gameHeight * (0.5 + (Math.sin(now * 0.9 + 1.1) * 0.18)),
+                  radius: 18 + musicMetrics.beat * 16,
+                  life: 0,
+                  maxLife: 0.75 + musicMetrics.beat * 0.35,
+                  colorA: primaryColor,
+                  colorB: secondaryColor,
+                  strength: Math.min(1, musicMetrics.beat * 1.15)
+              });
+              if (musicBursts.length > 18) musicBursts.splice(0, musicBursts.length - 18);
           }
+          previousBeatLevel += (musicMetrics.beat - previousBeatLevel) * 0.25;
+          musicVisualFlash = Math.max(0, musicVisualFlash - 0.035);
       }
-
-      function updateAudioDurationHUD() {
-          const el = document.getElementById('musicDuration');
-          if (!el) return;
-          if (currentLevelIndex === 0 && Number.isFinite(levelDurationSeconds)) {
-              el.textContent = `${formatTime(levelElapsedSeconds)} / ${formatTime(levelDurationSeconds)}`;
-          } else {
-              el.textContent = '';
-          }
-      }
-
-      function formatTime(seconds) {
-          const total = Math.max(0, Math.floor(seconds || 0));
-          const m = Math.floor(total / 60);
-          const sec = String(total % 60).padStart(2, '0');
-          return `${m}:${sec}`;
-      }
-
 
       function toggleMusic() {
           musicEnabled = !musicEnabled;
@@ -1393,10 +1376,8 @@
           if (currentLevelIndex === 0) {
               const track = musicPlayers.level1;
               levelDurationSeconds = track && Number.isFinite(track.duration) ? track.duration : null;
-              updateAudioDurationHUD();
           } else {
               levelDurationSeconds = null;
-              updateAudioDurationHUD();
           }
           console.log(`Nivel ${currentLevelIndex + 1}: Vel:${musicalWave.currentSpeed}, Amp:${musicalWave.currentAmplitude}, Freq:${musicalWave.currentFrequency}, SecAmp:${musicalWave.secondaryAmplitude}`);
       }
@@ -1436,6 +1417,9 @@
           particles.length = 0;
           collectibles.length = 0;
           floatingTexts.length = 0;
+          musicBursts.length = 0;
+          musicVisualFlash = 0;
+          previousBeatLevel = 0;
           lastCollectibleSpawnTime = 0;
           lastColorChangeTime = 0;
           score = 0;
@@ -1446,15 +1430,6 @@
           currentState = GAME_STATE.READY;
           levelFinishSequence = null;
           updateBackgroundMusicForState();
-          if (restartMusicAfterDeath) {
-              const track = currentLevelIndex === 0 ? 'level1' : null;
-              if (track && musicPlayers[track]) {
-                  try { musicPlayers[track].currentTime = 0; } catch (e) {}
-                  activeMusicKey = null;
-                  playBackgroundMusic(track);
-              }
-              restartMusicAfterDeath = false;
-          }
       }
 
       // --- Lógica de Dibujo de UI ---
@@ -1751,6 +1726,49 @@
           drawButton('Volver al Menú', buttonX, menuButtonY, buttonWidth, buttonHeight, '#FFFFFF', '#DC3545', '#C82333');
       }
 
+      function drawDeathScreen() {
+          // Deja la escena visible debajo del panel para que la muerte se sienta integrada.
+          drawEnhancedWave();
+          for (const coll of collectibles) {
+              drawMusicalNote(coll.x, coll.y, coll.radius, coll.color);
+          }
+
+          const currentEco = ecos[selectedEcoId];
+          const drawPlayerFn = ecoDrawFunctions[currentEco.drawFn];
+          if (drawPlayerFn) {
+              drawEcoQualityFrame(currentEco, player.x, player.y, player.radius);
+              drawPlayerFn(player.x, player.y, player.radius, hexToRgba('#FF3344', player.despawnAlpha), 1, player.scaleX, player.scaleY);
+          }
+
+          ctx.save();
+          ctx.fillStyle = 'rgba(4, 0, 10, 0.78)';
+          ctx.fillRect(0, 0, gameWidth, gameHeight);
+
+          const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.006);
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#FFFFFF';
+          ctx.shadowColor = '#FF1F5A';
+          ctx.shadowBlur = 22 + pulse * 12;
+          ctx.font = `900 ${Math.min(gameWidth * 0.085, 82)}px Arial`;
+          ctx.fillText('ECO DESVANECIDO', gameWidth / 2, gameHeight * 0.32);
+
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = 'rgba(255,255,255,0.78)';
+          ctx.font = `500 ${Math.min(gameWidth * 0.03, 28)}px Arial`;
+          ctx.fillText('La música quedó detenida. Elegí cuándo volver a empezar.', gameWidth / 2, gameHeight * 0.40);
+
+          const buttonWidth = Math.min(270, gameWidth * 0.58);
+          const buttonHeight = Math.min(58, gameHeight * 0.09);
+          const buttonX = gameWidth / 2 - buttonWidth / 2;
+          const retryY = gameHeight * 0.52;
+          const menuY = retryY + buttonHeight + 18;
+
+          drawButton('Volver a intentar', buttonX, retryY, buttonWidth, buttonHeight, '#FFFFFF', '#7B2CFF', '#B777FF', Math.min(22, gameWidth * 0.045));
+          drawButton('Volver al menú', buttonX, menuY, buttonWidth, buttonHeight, '#FFFFFF', '#8F1638', '#FF466D', Math.min(20, gameWidth * 0.042));
+
+          ctx.restore();
+      }
+
       function drawCodeInputScreen() {
           ctx.fillStyle = 'rgba(0, 0, 0, 0.9)'; ctx.fillRect(0, 0, gameWidth, gameHeight);
           ctx.fillStyle = '#FFFFFF'; ctx.font = `${Math.min(gameWidth * 0.05, 50)}px Arial`; ctx.textAlign = 'center';
@@ -1925,6 +1943,71 @@
               if (i === 0) ctx.moveTo(p.x, y);
               else ctx.lineTo(p.x, y);
           }
+      }
+
+      function drawMusicPeakEffects() {
+          const beat = Math.max(0, Math.min(1, musicMetrics.beat));
+          if (beat <= 0.03 && musicBursts.length === 0 && musicVisualFlash <= 0.001) return;
+
+          const dt = Math.max(0, Math.min(0.05, deltaTime || 0.016));
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+
+          // Flash ambiental muy breve: aporta energía sin tapar la pista.
+          if (musicVisualFlash > 0.001) {
+              ctx.fillStyle = `rgba(130, 210, 255, ${musicVisualFlash * 0.16})`;
+              ctx.fillRect(0, 0, gameWidth, gameHeight);
+          }
+
+          // Destellos discretos en los extremos de la pista.
+          const edgeAlpha = Math.min(0.22, beat * 0.22);
+          if (edgeAlpha > 0.01) {
+              const gradTop = ctx.createLinearGradient(0, 0, 0, gameHeight * 0.22);
+              gradTop.addColorStop(0, `rgba(255,255,255,${edgeAlpha})`);
+              gradTop.addColorStop(1, 'rgba(255,255,255,0)');
+              ctx.fillStyle = gradTop;
+              ctx.fillRect(0, 0, gameWidth, gameHeight * 0.22);
+              const gradBottom = ctx.createLinearGradient(0, gameHeight, 0, gameHeight * 0.78);
+              gradBottom.addColorStop(0, `rgba(255,255,255,${edgeAlpha})`);
+              gradBottom.addColorStop(1, 'rgba(255,255,255,0)');
+              ctx.fillStyle = gradBottom;
+              ctx.fillRect(0, gameHeight * 0.78, gameWidth, gameHeight * 0.22);
+          }
+
+          for (let i = musicBursts.length - 1; i >= 0; i--) {
+              const burst = musicBursts[i];
+              burst.life += dt;
+              const p = Math.min(1, burst.life / burst.maxLife);
+              const alpha = Math.sin((1 - p) * Math.PI) * 0.38 * burst.strength;
+              const radius = burst.radius + p * 120 * (0.8 + burst.strength * 0.7);
+
+              ctx.lineWidth = 2 + burst.strength * 2;
+              ctx.strokeStyle = hexToRgba(burst.colorA, alpha);
+              ctx.shadowColor = burst.colorA;
+              ctx.shadowBlur = 18;
+              ctx.beginPath();
+              ctx.arc(burst.x, burst.y, radius, 0, Math.PI * 2);
+              ctx.stroke();
+
+              ctx.lineWidth = 1.2;
+              ctx.strokeStyle = hexToRgba(burst.colorB, alpha * 0.72);
+              ctx.beginPath();
+              ctx.arc(burst.x, burst.y, radius * 0.72, 0, Math.PI * 2);
+              ctx.stroke();
+
+              // Cuatro microdestellos cardinales, pequeños para no ocultar la ruta.
+              const spark = 10 + burst.strength * 14;
+              for (let s = 0; s < 4; s++) {
+                  const a = s * Math.PI * 0.5 + p * 0.7;
+                  const sx = burst.x + Math.cos(a) * radius * 0.78;
+                  const sy = burst.y + Math.sin(a) * radius * 0.78;
+                  ctx.fillStyle = hexToRgba('#FFFFFF', alpha * 0.85);
+                  ctx.fillRect(sx - spark * 0.5, sy - 0.8, spark, 1.6);
+              }
+
+              if (p >= 1) musicBursts.splice(i, 1);
+          }
+          ctx.restore();
       }
 
       function drawEnhancedWave() {
@@ -2256,27 +2339,29 @@
           updateBackgroundMusicForState();
       }
 
-      // NUEVA FUNCIÓN: Maneja la muerte del jugador para reinicio inmediato
+      // La muerte ya no reinicia automáticamente la partida ni el MP3.
+      // El reinicio ocurre únicamente cuando el jugador pulsa "Volver a intentar".
       function handlePlayerDeath() {
-          if (player.despawning) return; // Evitar muertes múltiples
+          if (player.despawning || currentState !== GAME_STATE.PLAYING) return;
 
           diedThisRun = true;
-          player.despawning = true; // Usar despawning para evitar lógica de juego mientras se reinicia
+          player.despawning = true;
           playDeathSound();
           createParticles(player.x, player.y, '#FF0000', PARTICLE_COUNT_DEATH, PARTICLE_SPEED_VARIANCE_DEATH, 'death');
+          stopAllBackgroundMusic();
+          musicBursts.length = 0;
+          musicVisualFlash = 0;
 
-          // Logro de primera muerte
           if (!achievements[0].achieved) {
               achievements[0].achieved = true;
               localStorage.setItem('achievement_first_blood', 'true');
               showAchievementNotification(achievements[0].name, achievements[0].description);
           }
 
-          // Reiniciar nivel después de un breve retardo para el efecto visual
+          // Pequeña animación de muerte sin resetear lógica ni audio.
           setTimeout(() => {
-              restartMusicAfterDeath = true;
-              resetGame(currentLevelIndex);
-          }, 220); // 300ms de retardo para el destello
+              currentState = GAME_STATE.DEATH;
+          }, 220);
       }
 
       function checkCollision() {
@@ -2688,7 +2773,7 @@
 
           ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, gameWidth, gameHeight);
           drawEnhancedStars();
-          updateBackgroundMusicForState();
+          if (currentState !== GAME_STATE.DEATH) updateBackgroundMusicForState();
 
           if (currentState === GAME_STATE.PLAYING) {
               if (isFeverMode) {
@@ -2701,9 +2786,23 @@
                   // Actualizar estado de congelación y destello
                   if (player.isFrozen) {
                       player.frozenTimer -= deltaTime;
+
+                      // Durante el combo el Eco se estabiliza, pero la posición se adapta
+                      // suavemente al corredor seguro para que la onda no lo expulse.
+                      player.x = player.oscillationOffset + Math.sin(Date.now() * player.oscillationSpeed) * player.oscillationAmplitude;
+                      const safeBounds = getWaveBoundsAtX(player.x);
+                      const minY = safeBounds.top + player.radius + player.frozenSafeMargin;
+                      const maxY = safeBounds.bottom - player.radius - player.frozenSafeMargin;
+                      const targetY = Math.max(minY, Math.min(maxY, player.y));
+                      player.y += (targetY - player.y) * Math.min(1, deltaTime * 14);
+                      player.y = Math.max(minY, Math.min(maxY, player.y));
+                      player.speedY *= Math.max(0, 1 - deltaTime * 12);
+
                       if (player.frozenTimer <= 0) {
                           player.isFrozen = false;
                           player.flashRed = false;
+                          const releasedBounds = getWaveBoundsAtX(player.x);
+                          player.y = Math.max(releasedBounds.top + player.radius + 3, Math.min(releasedBounds.bottom - player.radius - 3, player.y));
                       }
                   } else {
                       // ARREGLO FÍSICA: Aplicar factor de deltaTime
@@ -2733,8 +2832,7 @@
                   if (currentLevelIndex === 0 && musicPlayers.level1 && Number.isFinite(musicPlayers.level1.duration)) {
                       levelDurationSeconds = musicPlayers.level1.duration;
                       levelElapsedSeconds = musicPlayers.level1.currentTime;
-                      updateAudioDurationHUD();
-                  } else {
+                      } else {
                       levelElapsedSeconds += deltaTime;
                   }
 
@@ -2763,6 +2861,7 @@
               }
 
               drawEnhancedWave();
+              drawMusicPeakEffects();
               drawLevelFinishSpiral();
               for (let coll of collectibles) {
                   const pulseSize = coll.radius * (1 + coll.pulse * 0.2);
@@ -2780,6 +2879,7 @@
 
           } else if (currentState === GAME_STATE.PAUSED) {
               drawEnhancedWave();
+              drawMusicPeakEffects();
               for (let coll of collectibles) { drawMusicalNote(coll.x, coll.y, coll.radius, coll.color); }
               const currentEco = ecos[selectedEcoId];
               const drawPlayerFn = ecoDrawFunctions[currentEco.drawFn];
@@ -2789,6 +2889,7 @@
 
           } else if (currentState === GAME_STATE.READY) {
               drawEnhancedWave();
+              drawMusicPeakEffects();
               const currentEco = ecos[selectedEcoId];
               const drawPlayerFn = ecoDrawFunctions[currentEco.drawFn];
               if (drawPlayerFn) { drawPlayerFn(player.x, player.y, player.radius, player.color, player.pulseAlpha, 1, 1); }
@@ -2799,6 +2900,9 @@
               ctx.fillText('Toca para Saltar', gameWidth / 2, gameHeight / 2 - 20);
               ctx.font = `${Math.min(gameWidth * 0.025, 25)}px Arial`;
               ctx.fillText('¡Toca las notas para recolectarlas!', gameWidth / 2, gameHeight / 2 + 30);
+
+          } else if (currentState === GAME_STATE.DEATH) {
+              drawDeathScreen();
 
           } else if (currentState === GAME_STATE.INTRO_SCREEN) { drawIntroScreen();
           } else if (currentState === GAME_STATE.LEVEL_SELECT) { drawLevelSelectScreen();
@@ -2811,6 +2915,7 @@
           } else if (currentState === GAME_STATE.CODE_INPUT) { drawCodeInputScreen();
           } else if (currentState === GAME_STATE.COUNTDOWN) {
               drawEnhancedWave();
+              drawMusicPeakEffects();
               for (let coll of collectibles) { drawMusicalNote(coll.x, coll.y, coll.radius, coll.color); }
               const currentEco = ecos[selectedEcoId];
               const drawPlayerFn = ecoDrawFunctions[currentEco.drawFn];
@@ -2858,7 +2963,26 @@
           const clientY = event.touches ? event.touches[0].clientY : event.clientY;
           const clickX = clientX - rect.left; const clickY = clientY - rect.top;
 
-          if (currentState === GAME_STATE.READY) {
+          if (currentState === GAME_STATE.DEATH) {
+              const buttonWidth = Math.min(270, gameWidth * 0.58);
+              const buttonHeight = Math.min(58, gameHeight * 0.09);
+              const buttonX = gameWidth / 2 - buttonWidth / 2;
+              const retryY = gameHeight * 0.52;
+              const menuY = retryY + buttonHeight + 18;
+
+              if (isButtonClicked(clickX, clickY, buttonX, retryY, buttonWidth, buttonHeight)) {
+                  const levelToRetry = currentLevelIndex;
+                  resetGame(levelToRetry);
+                  restartActiveMusic();
+                  playButtonSound();
+              } else if (isButtonClicked(clickX, clickY, buttonX, menuY, buttonWidth, buttonHeight)) {
+                  resetGame(0);
+                  currentState = GAME_STATE.INTRO_SCREEN;
+                  updateBackgroundMusicForState();
+                  playButtonSound();
+              }
+              return;
+          } else if (currentState === GAME_STATE.READY) {
               currentState = GAME_STATE.PLAYING; updateBackgroundMusicForState(); player.speedY = player.jumpPower; waveStartTime = Date.now() + waveStartDelay;
               musicalWave.nextShapeChangeTime = waveStartTime + musicalWave.shapeChangeInterval;
               lastColorChangeTime = Date.now(); lastCollectibleSpawnTime = Date.now();
@@ -2878,7 +3002,7 @@
                       playCollectSound();
                       updateCombo();
                       player.isFrozen = true;
-                      player.frozenTimer = 0.4;
+                      player.frozenTimer = 0.32;
                       player.flashRed = true;
                       return;
                   }
@@ -3050,6 +3174,10 @@
           else if (e.key === 'Escape' && currentState === GAME_STATE.PLAYING) { currentState = GAME_STATE.PAUSED; updateBackgroundMusicForState(); }
           else if (e.key === 'Escape' && currentState === GAME_STATE.PAUSED) { startCountdown(); }
           else if (e.key === 'ArrowUp' && currentState === GAME_STATE.PLAYING) { player.speedY = player.jumpPower; playJumpSound(); }
+          else if (e.key === 'r' && currentState === GAME_STATE.DEATH) {
+              resetGame(currentLevelIndex);
+              restartActiveMusic();
+          }
       });
   </script>
 </body>
